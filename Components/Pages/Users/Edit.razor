@@ -1,0 +1,181 @@
+﻿@page "/user/edit1/{id:int}"
+@using D02K16_BlazorApp_test.Model
+@using D02K16_BlazorApp_test.Database
+@using MySql.Data.MySqlClient
+@using System.Data
+@rendermode InteractiveServer
+@inject NavigationManager Navigation
+
+<PageTitle>Sửa thông tin người dùng</PageTitle>
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-12">
+            <div class="card shadow">
+                <div class="card-header bg-warning text-white">
+                    <h4 class="mb-0">✏️ Sửa thông tin người dùng</h4>
+                </div>
+                <div class="card-body">
+                    @if (isLoading)
+                    {
+                        <div class="text-center">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Đang tải...</span>
+                            </div>
+                            <p>Đang tải dữ liệu...</p>
+                        </div>
+                    }
+                    else if (user == null)
+                    {
+                        <div class="alert alert-danger">Không tìm thấy người dùng.</div>
+                        <a href="/user" class="btn btn-secondary">Quay lại</a>
+                    }
+                    else
+                    {
+                        <form @onsubmit="HandleSubmit" method="post">
+                            <!-- Id (ẩn) -->
+                            <input type="hidden" @bind="user.Id" />
+
+                            <!-- Tên -->
+                            <div class="mb-3">
+                                <label for="name" class="form-label">Tên</label>
+                                <input type="text" class="form-control" id="name" @bind="user.Name" @bind:event="oninput" placeholder="Nhập tên" required />
+                            </div>
+                            <!-- Tuổi -->
+                            <div class="mb-3">
+                                <label for="age" class="form-label">Tuổi</label>
+                                <input type="number" class="form-control" id="age" @bind="user.Age" @bind:event="oninput" placeholder="Nhập tuổi" required min="1" max="120" />
+                            </div>
+                            <!-- Email -->
+                            <div class="mb-3">
+                                <label for="email" class="form-label">Email</label>
+                                <input type="email" class="form-control" id="email" @bind="user.Email" @bind:event="oninput" placeholder="Nhập email" required />
+                            </div>
+                            <!-- Mật khẩu (có thể để trống nếu không muốn đổi) -->
+                            <div class="mb-3">
+                                <label for="password" class="form-label">Mật khẩu (để trống nếu không đổi)</label>
+                                <input type="password" class="form-control" id="password" @bind="passwordInput" placeholder="Nhập mật khẩu mới" minlength="6" />
+                                <small class="form-text text-muted">Chỉ nhập nếu muốn thay đổi mật khẩu.</small>
+                            </div>
+                            <!-- Nút hành động -->
+                            <div class="d-flex justify-content-between">
+                                <button type="submit" class="btn btn-warning">Cập nhật</button>
+                                <a href="/user" class="btn btn-secondary">Hủy</a>
+                            </div>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private User? user;
+    private string passwordInput = "";
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadUserAsync();
+        isLoading = false;
+    }
+
+    private async Task LoadUserAsync()
+    {
+        try
+        {
+            using var conn = MySQLDBUtils.GetMySqlConnection();
+            await conn.OpenAsync();
+            var sql = "SELECT id, name, age, email, password FROM users WHERE id = @id";
+            using var cmd = new MySqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@id", Id);
+            using var reader = await cmd.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                user = new User
+                {
+                    Id = reader.GetInt32("id"),
+                    Name = reader.GetString("name"),
+                    Age = reader.GetInt32("age"),
+                    Email = reader.GetString("email"),
+                    Password = reader.GetString("password")
+                };
+                // Không hiển thị mật khẩu cũ trong ô password
+                passwordInput = "";
+            }
+            else
+            {
+                user = null;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi load user: {ex.Message}");
+            user = null;
+        }
+    }
+
+    private async Task HandleSubmit()
+    {
+        if (user == null) return;
+
+        // Validation cơ bản
+        if (string.IsNullOrWhiteSpace(user.Name) || user.Age <= 0 || string.IsNullOrWhiteSpace(user.Email))
+        {
+            // Hiển thị thông báo lỗi (có thể dùng biến errorMessage)
+            return;
+        }
+
+        bool success = await UpdateUserAsync(user, passwordInput);
+        if (success)
+        {
+            Navigation.NavigateTo("/user");
+        }
+        else
+        {
+            // Xử lý lỗi
+        }
+    }
+
+    private async Task<bool> UpdateUserAsync(User user, string newPassword)
+    {
+        try
+        {
+            using var conn = MySQLDBUtils.GetMySqlConnection();
+            await conn.OpenAsync();
+
+            string sql;
+            if (string.IsNullOrWhiteSpace(newPassword))
+            {
+                // Không thay đổi mật khẩu
+                sql = "UPDATE users SET name = @name, age = @age, email = @email WHERE id = @id";
+            }
+            else
+            {
+                // Có thay đổi mật khẩu
+                sql = "UPDATE users SET name = @name, age = @age, email = @email, password = @password WHERE id = @id";
+            }
+
+            using var cmd = new MySqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@name", user.Name);
+            cmd.Parameters.AddWithValue("@age", user.Age);
+            cmd.Parameters.AddWithValue("@email", user.Email);
+            cmd.Parameters.AddWithValue("@id", user.Id);
+            if (!string.IsNullOrWhiteSpace(newPassword))
+            {
+                cmd.Parameters.AddWithValue("@password", newPassword);
+            }
+
+            await cmd.ExecuteNonQueryAsync();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi cập nhật user: {ex.Message}");
+            return false;
+        }
+    }
+}

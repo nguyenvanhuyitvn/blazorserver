@@ -1,0 +1,68 @@
+﻿@page "/user/details/{id:int}"
+@using D02K16_BlazorApp_test.Model
+@using D02K16_BlazorApp_test.Services
+@using D02K16_BlazorApp_test.Database
+@using MySql.Data.MySqlClient
+@using System.Data
+@rendermode InteractiveServer
+@inject NavigationManager Navigation
+@inject UserService userService
+
+<PageTitle>Chi tiết người dùng</PageTitle>
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-12">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">Thông tin chi tiết người dùng</h4>
+                </div>
+                <div class="card-body">
+                    @if (user == null)
+                    {
+                        <p>Đang tải dữ liệu...</p>
+                    }
+                    else
+                    {
+                        <table class="table table-bordered">
+                            <tr>
+                                <th style="width: 30%">ID</th>
+                                <td>@user.Id</td>
+                            </tr>
+                            <tr>
+                                <th>Tên</th>
+                                <td>@user.Name</td>
+                            </tr>
+                            <tr>
+                                <th>Tuổi</th>
+                                <td>@user.Age</td>
+                            </tr>
+                            <tr>
+                                <th>Email</th>
+                                <td>@user.Email</td>
+                            </tr>
+                            <tr>
+                                <th>Mật khẩu</th>
+                                <td>@user.Password</td>
+                            </tr>
+                        </table>
+                    }
+                </div>
+                <div class="card-footer">
+                    <a href="/user" class="btn btn-secondary">Quay lại danh sách</a>
+                    <a href="/user/edit/@Id" class="btn btn-warning">Sửa</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private User? user;
+
+    protected override async Task OnInitializedAsync()
+    {
+        user = await userService.GetUserById(Id);
+    }
+}

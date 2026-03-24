@@ -1,0 +1,13 @@
+﻿@rendermode InteractiveServer
+@page "/twowaybinding"
+<input @bind="username" @bind:event="oninput" />
+<select @bind="gender">
+	<option value="Male" >Male</option>
+	<option value="Female" >Female</option>
+</select>
+<p>Username: @username</p>
+<p>Gender: @gender</p>
+@code {
+	private string username = "BlazorUser";
+	private string gender = "";
+}

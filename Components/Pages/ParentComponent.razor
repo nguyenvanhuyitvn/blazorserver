@@ -1,0 +1,19 @@
+﻿@rendermode InteractiveServer
+@page "/parent-component"
+<h3>ParentComponent</h3>
+<button @onclick="HandleButtonClickTest">Test trực tiếp</button>
+<ChildComponent Title="Thông báo từ ParentComponent" Message="Đây là một thông báo từ ParentComponent." OnButtonClick="HandleButtonClick" />
+<p>@parentMessage</p>
+@code {
+	private string parentMessage = "";
+	private void HandleButtonClick() {
+		parentMessage = "Đã xác nhận!";
+		StateHasChanged();
+	}
+
+	private void HandleButtonClickTest()
+	{
+		parentMessage = "Đã xác nhận!";
+		StateHasChanged();
+	}
+}

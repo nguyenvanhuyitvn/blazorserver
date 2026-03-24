@@ -1,0 +1,16 @@
+﻿<h3>ChildComponent</h3>
+
+<div class="alert alert-danger">
+	<h4>@Title</h4>
+	<p>@Message</p>
+	<button @onclick="() => OnButtonClick.InvokeAsync()">Xác nhận</button>
+</div>
+
+@code {
+	[Parameter]
+	public string Title { get; set; } = "Thông báo";
+	[Parameter]
+	public string Message { get; set; } = string.Empty;
+	[Parameter]
+	public EventCallback OnButtonClick { get; set; }
+}

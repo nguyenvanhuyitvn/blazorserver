@@ -1,0 +1,100 @@
+﻿@page "/user/create1"
+@using D02K16_BlazorApp_test.Model
+@using D02K16_BlazorApp_test.Database
+@using MySql.Data.MySqlClient
+@rendermode InteractiveServer
+@inject NavigationManager Navigation
+
+<PageTitle>Tạo người dùng mới</PageTitle>
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-12">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">➕ Thêm người dùng mới</h4>
+                </div>
+                <div class="card-body">
+                    <!-- Form -->
+                    <form @onsubmit="HandleSubmit" method="post">
+                        <!-- Tên -->
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Tên</label>
+                            <input type="text" class="form-control" id="name" @bind="newUser.Name" @bind:event="oninput" placeholder="Nhập tên" required />
+                        </div>
+                        <!-- Tuổi -->
+                        <div class="mb-3">
+                            <label for="age" class="form-label">Tuổi</label>
+                            <input type="number" class="form-control" id="age" @bind="newUser.Age" @bind:event="oninput" placeholder="Nhập tuổi" required min="1" max="120" />
+                        </div>
+                        <!-- Email -->
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" @bind="newUser.Email" @bind:event="oninput" placeholder="Nhập email" required />
+                        </div>
+                        <!-- Mật khẩu -->
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Mật khẩu</label>
+                            <input type="password" class="form-control" id="password" @bind="newUser.Password" @bind:event="oninput" placeholder="Nhập mật khẩu" required minlength="6" />
+                        </div>
+                        <!-- Nút hành động -->
+                        <div class="d-flex justify-content-between">
+                            <button type="submit" class="btn btn-success">Lưu</button>
+                            <a href="/user" class="btn btn-secondary">Hủy</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private User newUser = new User();
+
+    private async Task HandleSubmit()
+    {
+        // Kiểm tra dữ liệu đơn giản (có thể thêm validation nâng cao sau)
+        if (string.IsNullOrWhiteSpace(newUser.Name) ||
+            newUser.Age <= 0 ||
+            string.IsNullOrWhiteSpace(newUser.Email) ||
+            string.IsNullOrWhiteSpace(newUser.Password))
+        {
+            // Hiển thị thông báo lỗi (bạn có thể thêm biến errorMessage và hiển thị)
+            return;
+        }
+
+        bool success = await InsertUserAsync(newUser);
+        if (success)
+        {
+            Navigation.NavigateTo("/user"); // Quay về trang danh sách
+        }
+        else
+        {
+            // Xử lý lỗi (ví dụ hiện thông báo đỏ)
+        }
+    }
+
+    private async Task<bool> InsertUserAsync(User user)
+    {
+        try
+        {
+            using var conn = MySQLDBUtils.GetMySqlConnection();
+            await conn.OpenAsync();
+            var sql = @"INSERT INTO users (name, age, email, password)
+                        VALUES (@name, @age, @email, @password)";
+            using var cmd = new MySqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@name", user.Name);
+            cmd.Parameters.AddWithValue("@age", user.Age);
+            cmd.Parameters.AddWithValue("@email", user.Email);
+            cmd.Parameters.AddWithValue("@password", user.Password);
+            await cmd.ExecuteNonQueryAsync();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi thêm user: {ex.Message}");
+            return false;
+        }
+    }
+}

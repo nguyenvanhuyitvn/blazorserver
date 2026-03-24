@@ -1,0 +1,38 @@
+﻿@rendermode InteractiveServer
+@page "/event-handling"
+<button @onclick="HandleClick">Click</button>
+<button @onclick="() => count++">Inline</button>
+<input @onkeypress="HandleKeyPress" value="" />
+<input @oninput="HandleInput" />
+@if(@result != null)
+{
+    <p>Count: @count</p>
+    <p>@result.ClientX - @result.ClientY</p>
+}
+
+<p>Input: @inputValue</p>
+@code {
+    private int count = 0;
+    private string inputValue = "";
+    private MouseEventArgs result = new MouseEventArgs();
+
+    private void HandleClick(MouseEventArgs e)
+    {
+        count++;
+        result = e;
+        Console.WriteLine($"Clicked at {e.ClientX}, {e.ClientY}");
+    }
+
+    private void HandleKeyPress(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+			inputValue = "Enter key pressed!";
+        }
+    }
+
+    private void HandleInput(ChangeEventArgs e)
+    {
+        inputValue = e.Value?.ToString() ?? "";
+    }
+}
